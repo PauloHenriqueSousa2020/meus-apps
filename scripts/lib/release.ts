@@ -1,8 +1,25 @@
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { apkFileName, encodeMeta, releaseTag, type BuildMeta } from '../../shared/model.js';
 import { createRelease, type ExistingReleases } from './github.js';
 import { downloadFile, formatBytes, formatDateBR, log, mask, run, warn } from './util.js';
+
+interface ApkInfo {
+  application?: { icon?: unknown[] };
+}
+const require = createRequire(import.meta.url);
+const ApkParser = require('app-info-parser/src/apk') as new (path: string) => { parse(): Promise<ApkInfo> };
+
+/** Ícone padrão do Expo (quando o app.json não define um): tratado como "sem ícone". */
+const EXPO_DEFAULT_ICONS = new Set([
+  '90e6b9fb52e629de7c346100fc9c851c2a99bb2dbb16eda7a0bc47c0e7163c3d',
+  '4344a3b3932051e9ce30b00c0854a053e8380872e7e5aff617523aa686382cf2',
+  '8bd68d4b966a5f67c523baffbf82af271c7ef966f7ba5948fdc99d0d29dfdbd6',
+  '6d79f58ef23d445562e73784a4e171a48567a3a0c83a74079b97d6a5b09ad851',
+  '4f66325ccbfa66c920e3f15cd781b438aefef5c9a1baddf917f74ba1217ff14c',
+]);
 
 export interface PublishInput {
   slug: string;
@@ -114,24 +131,31 @@ async function getIcon(iconUrl: string | null, apkPath: string, workDir: string)
     }
   }
   try {
-    const listing = await run('unzip', ['-Z1', apkPath]);
-    const entries = listing.split('\n').map((l) => l.trim());
-    const densities = ['xxxhdpi', 'xxhdpi', 'xhdpi', 'hdpi', 'mdpi'];
-    const pick = (base: string) => {
-      for (const d of densities) {
-        const found = entries.find((e) => new RegExp(`^res/mipmap-${d}(-v\\d+)?/${base}\\.(png|webp)$`).test(e));
-        if (found) return found;
-      }
-      return undefined;
-    };
-    const entry = pick('ic_launcher') ?? pick('ic_launcher_round') ?? pick('ic_launcher_foreground');
-    if (!entry) return null;
-    const ext = entry.endsWith('.webp') ? 'webp' : 'png';
+    // O Expo encurta os nomes dos recursos (res/-6.webp), então o ícone é achado pela tabela de recursos.
+    const parsed = await new ApkParser(apkPath).parse();
+    const candidates = (parsed.application?.icon ?? []).filter(
+      (p): p is string => typeof p === 'string' && /\.(png|webp)$/i.test(p),
+    );
     const extracted = join(workDir, 'extracted-icon');
     await mkdir(extracted, { recursive: true });
-    await run('unzip', ['-o', '-q', apkPath, entry, '-d', extracted]);
-    const dest = join(workDir, `icon.${ext}`);
-    await copyFile(join(extracted, entry), dest);
+    let best: { entry: string; size: number; source: string } | null = null;
+    let sawDefault = false;
+    for (const entry of candidates) {
+      await run('unzip', ['-o', '-q', apkPath, entry, '-d', extracted]);
+      const source = join(extracted, entry);
+      const data = await readFile(source);
+      if (EXPO_DEFAULT_ICONS.has(createHash('sha256').update(data).digest('hex'))) {
+        sawDefault = true;
+        continue;
+      }
+      if (!best || data.length > best.size) best = { entry, size: data.length, source };
+    }
+    if (!best) {
+      if (sawDefault) log('  o app usa o ícone padrão do Expo; o site mostrará as iniciais');
+      return null;
+    }
+    const dest = join(workDir, `icon.${best.entry.toLowerCase().endsWith('.webp') ? 'webp' : 'png'}`);
+    await copyFile(best.source, dest);
     return dest;
   } catch (err) {
     warn(`não consegui extrair o ícone do APK (${err instanceof Error ? err.message : 'erro'}); o site usará as iniciais`);
