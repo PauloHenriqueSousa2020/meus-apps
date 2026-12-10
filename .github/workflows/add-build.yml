@@ -16,7 +16,7 @@ on:
         required: true
         type: string
       notas:
-        description: "Notas da versão (o que mudou)"
+        description: "Notas da versão (o que mudou; use \\n para quebrar linha)"
         required: false
         type: string
       nome:

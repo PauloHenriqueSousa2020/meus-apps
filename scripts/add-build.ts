@@ -17,7 +17,8 @@ async function main(): Promise<void> {
   const slug = (process.env.PROJETO ?? '').trim().toLowerCase();
   const version = (process.env.VERSAO ?? '').trim().replace(/^v/i, '');
   const apkUrl = (process.env.APK_URL ?? '').trim();
-  const notes = (process.env.NOTAS ?? '').trim();
+  // O campo do formulário tem uma linha só: escreva \n para quebrar linha.
+  const notes = (process.env.NOTAS ?? '').replace(/\\n/g, '\n').trim();
   const nameInput = (process.env.NOME ?? '').trim();
   const expoIdInput = (process.env.ID_BUILD_EXPO ?? '').trim().toLowerCase();
   const dateInput = (process.env.DATA_BUILD ?? '').trim();
