@@ -28,15 +28,19 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Conferir EXPO_TOKEN
+        id: token
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
-            echo "::error::O segredo EXPO_TOKEN não está configurado. Veja o README (seção 'Criar o EXPO_TOKEN')."
-            exit 1
+            echo "::warning::O segredo EXPO_TOKEN ainda não foi configurado, nada foi sincronizado. Veja o README (seção 'Criar o EXPO_TOKEN')."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Sincronizar builds do Expo
+        if: steps.token.outputs.ok == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           GH_TOKEN: ${{ github.token }}
