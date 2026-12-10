@@ -32,4 +32,6 @@ export const APP_OVERRIDES: Record<string, AppOverride> = {
     name: 'Meu Treino',
     webUrl: 'https://meu-treino-app-weld.vercel.app',
   },
+  'contas-do-mes': { name: 'Contas do Mês' },
+  'lista-compras': { name: 'Lista de Compras' },
 };

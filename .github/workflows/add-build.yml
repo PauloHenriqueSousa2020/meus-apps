@@ -23,6 +23,14 @@ on:
         description: "Nome do app (opcional, ex.: Meu Treino)"
         required: false
         type: string
+      id_build_expo:
+        description: "Id do build no Expo (opcional; evita que o sync-builds duplique)"
+        required: false
+        type: string
+      data_build:
+        description: "Data do build (opcional, ex.: 2026-12-10T18:55:24Z)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -55,4 +63,6 @@ jobs:
           APK_URL: ${{ inputs.url_apk }}
           NOTAS: ${{ inputs.notas }}
           NOME: ${{ inputs.nome }}
+          ID_BUILD_EXPO: ${{ inputs.id_build_expo }}
+          DATA_BUILD: ${{ inputs.data_build }}
         run: npx tsx scripts/add-build.ts

@@ -123,6 +123,24 @@ export function titleFromSlug(slug: string): string {
     .join(' ');
 }
 
+/** Remove do changelog linhas técnicas de commit (Co-Authored-By, Signed-off-by etc.). */
+export function cleanChangelog(text: string | null | undefined): string {
+  return (text ?? '')
+    .split('\n')
+    .filter((l) => !/^\s*(Co-Authored-By|Signed-off-by|Claude-Session|Change-Id):/i.test(l))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Nome do app: ajuste em config.ts > nome do Expo (se não for só o slug) > slug formatado. */
+export function displayName(slug: string, expoName?: string | null): string {
+  const override = APP_OVERRIDES[slug]?.name;
+  if (override) return override;
+  if (expoName && expoName !== slug) return expoName;
+  return titleFromSlug(slug);
+}
+
 /** Transforma a lista de Releases do GitHub na lista de apps do site. */
 export function buildAppsPayload(releases: GitHubRelease[]): AppsPayload {
   const bySlug = new Map<string, { name: string; icon: string | null; versions: AppVersion[] }>();
@@ -141,7 +159,7 @@ export function buildAppsPayload(releases: GitHubRelease[]): AppsPayload {
       versionCode: meta.versionCode ?? null,
       buildId: meta.buildId,
       buildDate: meta.buildDate || rel.published_at || rel.created_at,
-      changelog: meta.changelog ?? '',
+      changelog: cleanChangelog(meta.changelog),
       expoUrl: meta.expoUrl ?? null,
       commit: meta.commit ?? null,
       releaseUrl: rel.html_url,

@@ -62,6 +62,8 @@ builds já expirados não podem mais ser copiados e aparecem como aviso no log).
 - **URL do APK:** link `https://...` do arquivo `.apk`
 - **notas:** o que mudou (opcional)
 - **nome:** nome exibido, ex.: `Meu Treino` (opcional)
+- **id do build no Expo** e **data do build** (opcionais): se vier de um build do Expo, informe o id
+  (fica na URL da página do build) para o `sync-builds` reconhecer e não duplicar.
 
 > Observações
 > - Os logs nunca mostram o token nem as URLs dos arquivos (são mascarados).

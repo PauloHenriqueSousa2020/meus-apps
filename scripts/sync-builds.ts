@@ -9,7 +9,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EXPO_ACCOUNT } from '../shared/config.js';
-import { titleFromSlug } from '../shared/model.js';
+import { cleanChangelog, displayName } from '../shared/model.js';
 import { expoBuildPageUrl, isApkUrl, listAccountApps, listFinishedAndroidBuilds } from './lib/expo.js';
 import { listExistingReleases } from './lib/github.js';
 import { publishBuild } from './lib/release.js';
@@ -67,13 +67,13 @@ async function main(): Promise<void> {
         log(`Novo build ${label}`);
         try {
           const changelog = [build.message, build.gitCommitMessage]
-            .map((s) => s?.trim())
+            .map((s) => cleanChangelog(s))
             .filter((s, i, arr): s is string => !!s && arr.indexOf(s) === i)
             .join('\n\n');
           const result = await publishBuild(
             {
               slug: app.slug,
-              name: app.name || titleFromSlug(app.slug),
+              name: displayName(app.slug, app.name),
               version,
               versionCode: build.appBuildVersion,
               buildId: build.id,
