@@ -1,0 +1,58 @@
+name: add-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      projeto:
+        description: "Projeto (slug do Expo), ex.: meu-treino"
+        required: true
+        type: string
+      versao:
+        description: "Versão, ex.: 1.4.0"
+        required: true
+        type: string
+      url_apk:
+        description: "URL do APK (https://...)"
+        required: true
+        type: string
+      notas:
+        description: "Notas da versão (o que mudou)"
+        required: false
+        type: string
+      nome:
+        description: "Nome do app (opcional, ex.: Meu Treino)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: releases
+  cancel-in-progress: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Adicionar build
+        # As entradas vão por variáveis de ambiente (nunca interpoladas no script).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJETO: ${{ inputs.projeto }}
+          VERSAO: ${{ inputs.versao }}
+          APK_URL: ${{ inputs.url_apk }}
+          NOTAS: ${{ inputs.notas }}
+          NOME: ${{ inputs.nome }}
+        run: npx tsx scripts/add-build.ts

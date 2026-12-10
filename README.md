@@ -1,0 +1,97 @@
+# Meus Apps
+
+Site para baixar e instalar os APKs dos meus apps Android (Expo / EAS Build).
+
+- Os APKs ficam guardados nos **[Releases](../../releases)** deste repositório (nunca no código).
+- O GitHub Actions copia sozinho cada build Android novo do Expo para cá (a cada 30 minutos).
+- O site (Vite + React + TypeScript, na Vercel) lê os Releases e mostra um cartão por app.
+
+## Como funciona
+
+```
+EAS Build (perfil preview, APK) ──► workflow sync-builds (a cada 30 min)
+                                        │ baixa o APK e cria um Release
+                                        ▼
+                         GitHub Releases (tag: meu-treino-v1.4.0-1a2b3c4d)
+                                        │
+                     /api/apps (Vercel, cache de 5 min) ──► site
+```
+
+- **Tag:** `<projeto>-v<versão>-<id curto do build>`, ex.: `meu-treino-v1.4.0-1a2b3c4d`.
+- **Arquivo:** `Meu-Treino-1.4.0.apk` (+ `icon.png`, o ícone do app).
+- **Corpo do release:** nome, versão, data do build, link do build no Expo, commit e o changelog
+  (mensagem do commit / mensagem do build). No fim há um comentário invisível `<!-- meus-apps:{...} -->`
+  com esses dados, que o site e a automação usam. Não apague esse comentário ao editar um release.
+- **Sem duplicar:** antes de criar, confere a tag, o id do build e o hash (SHA-256) do arquivo.
+- Projetos novos da conta `paulohenriquesousa` aparecem sozinhos.
+
+## 1. Criar o EXPO_TOKEN (uma vez só)
+
+1. Entre em <https://expo.dev> com a conta **paulohenriquesousa**.
+2. Clique na sua foto → **Account settings** → **Access tokens**
+   (link direto: <https://expo.dev/accounts/paulohenriquesousa/settings/access-tokens>).
+3. Em **Personal access tokens** (ou crie um **Robot** com papel *Viewer*, que só lê), clique em
+   **Create token**, dê o nome `meus-apps-github` e copie o valor (ele só aparece uma vez).
+
+## 2. Guardar o token no GitHub
+
+1. Neste repositório: **Settings** → **Secrets and variables** → **Actions**.
+2. **New repository secret** → Nome: `EXPO_TOKEN` → Valor: o token copiado → **Add secret**.
+
+Opcional, em **Variables** (mesma tela, aba *Variables*):
+
+| Variável | Para quê | Exemplo |
+|---|---|---|
+| `BUILD_PROFILES` | Guardar só builds desses perfis do eas.json | `preview` |
+| `EXPO_ACCOUNT` | Outra conta Expo | `paulohenriquesousa` |
+
+Sem `BUILD_PROFILES`, todo build Android que gera **APK** é guardado (builds `.aab` de loja são ignorados).
+
+## 3. Rodar os workflows
+
+**sync-builds** (automático a cada 30 min):
+**Actions** → **sync-builds** → **Run workflow** para rodar na hora.
+Ele traz todos os builds que ainda estão disponíveis no Expo (os links do Expo expiram em ~13 dias;
+builds já expirados não podem mais ser copiados e aparecem como aviso no log).
+
+**add-build** (manual, para um APK específico):
+**Actions** → **add-build** → **Run workflow** e preencha:
+
+- **projeto:** slug do Expo, ex.: `meu-treino`
+- **versão:** ex.: `1.4.0`
+- **URL do APK:** link `https://...` do arquivo `.apk`
+- **notas:** o que mudou (opcional)
+- **nome:** nome exibido, ex.: `Meu Treino` (opcional)
+
+> Observações
+> - Os logs nunca mostram o token nem as URLs dos arquivos (são mascarados).
+> - O GitHub pausa agendamentos em repositórios sem nenhum commit há 60 dias. Se isso acontecer,
+>   aparece um aviso em **Actions**: é só clicar em **Enable workflow**.
+
+## Site
+
+- Página inicial: um cartão por app, com ícone, última versão, data e botão **Baixar APK**.
+- `/app/<projeto>`: versão atual, QR code, copiar link, histórico com changelog e tamanho de cada APK.
+- `/baixar/<projeto>`: link curto que sempre baixa a versão mais recente (é o que o QR code usa).
+- No iPhone mostra um aviso (APK não funciona no iOS) e o link da versão web, se houver.
+
+Ajustes por app (nome, versão web, ícone, descrição, esconder) ficam em
+[`shared/config.ts`](shared/config.ts).
+
+### Vercel
+
+O projeto da Vercel está ligado a este repositório: cada push na `main` publica o site.
+Opcional: criar a variável de ambiente `GITHUB_TOKEN` na Vercel (um token *fine-grained* sem
+nenhuma permissão, só leitura de repositórios públicos) para aumentar o limite da API do GitHub.
+Sem ela o site funciona normalmente (há cache na Vercel e, se precisar, o navegador lê o GitHub direto).
+
+### Desenvolvimento
+
+```bash
+npm install
+npm run dev        # site + /api em http://localhost:5173
+npm run build      # checa tipos e gera dist/
+```
+
+Tudo é TypeScript: o site (`src/`), as funções da Vercel (`api/`), os scripts da automação
+(`scripts/`, rodados com `tsx`) e o código compartilhado (`shared/`).

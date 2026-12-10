@@ -1,0 +1,45 @@
+name: sync-builds
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: releases
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Conferir EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::O segredo EXPO_TOKEN não está configurado. Veja o README (seção 'Criar o EXPO_TOKEN')."
+            exit 1
+          fi
+
+      - name: Sincronizar builds do Expo
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          EXPO_ACCOUNT: ${{ vars.EXPO_ACCOUNT }}
+          BUILD_PROFILES: ${{ vars.BUILD_PROFILES }}
+        run: npx tsx scripts/sync-builds.ts
