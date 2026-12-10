@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: releases
+  group: sync-builds
   cancel-in-progress: false
 
 jobs:

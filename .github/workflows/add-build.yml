@@ -35,10 +35,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: releases
-  cancel-in-progress: false
-
 jobs:
   add:
     runs-on: ubuntu-latest
