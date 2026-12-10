@@ -13,7 +13,7 @@ import { cleanChangelog, displayName } from '../shared/model.js';
 import { expoBuildPageUrl, isApkUrl, listAccountApps, listFinishedAndroidBuilds } from './lib/expo.js';
 import { listExistingReleases } from './lib/github.js';
 import { publishBuild } from './lib/release.js';
-import { fail, group, log, warn } from './lib/util.js';
+import { fail, group, log } from './lib/util.js';
 
 async function main(): Promise<void> {
   const account = process.env.EXPO_ACCOUNT?.trim() || EXPO_ACCOUNT;
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
           continue;
         }
         if (build.expirationDate && new Date(build.expirationDate).getTime() < Date.now()) {
-          warn(`${app.slug} ${label}: o arquivo já expirou no Expo, não dá para guardar`);
+          log(`${app.slug} ${label}: o arquivo já expirou no Expo, não dá para guardar`);
           continue;
         }
         log(`Novo build ${label}`);
