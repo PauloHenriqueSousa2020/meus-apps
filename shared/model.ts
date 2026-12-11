@@ -133,6 +133,29 @@ export function cleanChangelog(text: string | null | undefined): string {
     .trim();
 }
 
+/**
+ * Texto "O que mudou" do release. Lê a seção visível do corpo do release (assim dá para
+ * corrigir a nota editando o release no GitHub); se não houver, usa a dos metadados.
+ */
+export function releaseChangelog(body: string | null | undefined, fallback: string): string {
+  const text = (body ?? '').replace(/\r\n?/g, '\n');
+  const start = text.search(/^###\s+O que mudou\s*$/m);
+  if (start !== -1) {
+    const afterHeading = text.slice(start).replace(/^###[^\n]*\n/, '');
+    const end = afterHeading.indexOf(MARKER_PREFIX);
+    const section = (end === -1 ? afterHeading : afterHeading.slice(0, end)).trim();
+    if (section && section !== '_Sem descrição._') return cleanChangelog(section);
+    if (section === '_Sem descrição._') return '';
+  }
+  return cleanChangelog(fallback);
+}
+
+/** true se a nota não diz nada além do número da versão (ex.: "Versão 1.3.0"). */
+export function isEmptyChangelog(text: string): boolean {
+  const t = text.trim();
+  return !t || /^(vers[aã]o|version|v)?\s*\d+(\.\d+)*\.?$/i.test(t);
+}
+
 /** Nome do app: ajuste em config.ts > nome do Expo (se não for só o slug) > slug formatado. */
 export function displayName(slug: string, expoName?: string | null): string {
   const override = APP_OVERRIDES[slug]?.name;
@@ -159,7 +182,7 @@ export function buildAppsPayload(releases: GitHubRelease[]): AppsPayload {
       versionCode: meta.versionCode ?? null,
       buildId: meta.buildId,
       buildDate: meta.buildDate || rel.published_at || rel.created_at,
-      changelog: cleanChangelog(meta.changelog),
+      changelog: releaseChangelog(rel.body, meta.changelog),
       expoUrl: meta.expoUrl ?? null,
       commit: meta.commit ?? null,
       releaseUrl: rel.html_url,

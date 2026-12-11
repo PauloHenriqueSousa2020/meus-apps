@@ -15,8 +15,14 @@ export function formatDateTime(iso: string): string {
   return dateTimeFmt.format(new Date(iso)).replace(',', ' às');
 }
 
+/** Dias de calendário entre a data e hoje (no fuso do aparelho). */
+function daysAgo(iso: string): number {
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  return Math.round((startOf(new Date()) - startOf(new Date(iso))) / 86_400_000);
+}
+
 export function relativeDate(iso: string): string {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  const days = daysAgo(iso);
   if (days <= 0) return 'hoje';
   if (days === 1) return 'ontem';
   if (days < 30) return `há ${days} dias`;
@@ -31,4 +37,21 @@ export function formatBytes(bytes: number): string {
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
+}
+
+/** Atualizado há menos de 3 dias. */
+export function isRecent(iso: string, days = 3): boolean {
+  return Date.now() - new Date(iso).getTime() < days * 86_400_000;
+}
+
+/** "Hoje", "Ontem" ou a data, para agrupar a lista de novidades. */
+export function dayLabel(iso: string): string {
+  const days = daysAgo(iso);
+  if (days <= 0) return 'Hoje';
+  if (days === 1) return 'Ontem';
+  return formatDate(iso);
+}
+
+export function timeOfDay(iso: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }

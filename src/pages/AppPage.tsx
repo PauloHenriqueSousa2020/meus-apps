@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import type { AppEntry, AppVersion } from '../../shared/model';
 import { AppIcon } from '../components/AppIcon';
+import { Changelog } from '../components/Changelog';
 import { DownloadButton } from '../components/DownloadButton';
 import { AppleIcon, BackIcon, CheckIcon, GlobeIcon, ShareIcon } from '../components/Icons';
 import { InstallGuide } from '../components/InstallGuide';
@@ -11,12 +12,6 @@ import { absoluteUrl, copyText, isIOS } from '../lib/platform';
 import { Link } from '../lib/router';
 
 const QrCode = lazy(() => import('../components/QrCode'));
-
-function Changelog({ text }: { text: string }) {
-  const clean = text.trim();
-  if (!clean) return <p className="muted small">Sem descrição das mudanças.</p>;
-  return <p className="changelog">{clean}</p>;
-}
 
 function CopyButton({ text, label, primary }: { text: string; label: string; primary?: boolean }) {
   const [done, setDone] = useState(false);

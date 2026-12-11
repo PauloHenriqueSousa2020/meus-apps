@@ -2,15 +2,19 @@ import { REPO_NAME, REPO_OWNER } from '../../shared/config';
 import type { AppEntry } from '../../shared/model';
 import { AppIcon } from '../components/AppIcon';
 import { DownloadButton } from '../components/DownloadButton';
+import { changelogHeadline } from '../components/Changelog';
 import { ChevronIcon } from '../components/Icons';
 import { InstallGuide } from '../components/InstallGuide';
 import { SkeletonCards, StateBox } from '../components/States';
+import { UpdatesPreview } from '../components/UpdatesFeed';
 import { useApps } from '../lib/data';
-import { relativeDate } from '../lib/format';
+import { isRecent, relativeDate } from '../lib/format';
 import { Link } from '../lib/router';
 
 function AppCard({ app }: { app: AppEntry }) {
   const href = `/app/${app.slug}`;
+  const headline = changelogHeadline(app.latest.changelog);
+  const recent = isRecent(app.latest.buildDate);
   return (
     <article className="card">
       <Link href={href} className="card__head card__link">
@@ -19,12 +23,18 @@ function AppCard({ app }: { app: AppEntry }) {
           <h2>{app.name}</h2>
           <p className="card__meta">
             <span className="chip">v{app.latest.version}</span>
+            {recent && <span className="chip chip--lime chip--tight">novo</span>}
             <span>{relativeDate(app.latest.buildDate)}</span>
           </p>
         </div>
         <span className="card__chev" aria-hidden><ChevronIcon /></span>
       </Link>
       {app.description && <p className="card__desc">{app.description}</p>}
+      {headline && (
+        <p className="card__news">
+          <span>Novidade:</span> {headline}
+        </p>
+      )}
       <DownloadButton app={app} version={app.latest} />
       <Link href={href} className="card__more">
         Detalhes, QR code e versões anteriores
@@ -73,6 +83,8 @@ export function Home() {
           ))}
         </div>
       )}
+
+      {state.status === 'ready' && <UpdatesPreview apps={state.data.apps} />}
 
       <InstallGuide />
 

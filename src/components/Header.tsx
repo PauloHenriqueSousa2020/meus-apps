@@ -9,7 +9,7 @@ export function Header() {
         </span>
         <span className="brand__name">Meus Apps</span>
       </Link>
-      <span className="header__tag">Android · APK</span>
+      <Link href="/novidades" className="header__tag">Novidades</Link>
     </header>
   );
 }
