@@ -47,7 +47,30 @@ Opcional, em **Variables** (mesma tela, aba *Variables*):
 
 Sem `BUILD_PROFILES`, todo build Android que gera **APK** é guardado (builds `.aab` de loja são ignorados).
 
-## 3. Rodar os workflows
+## 3. Aviso do Expo ao terminar um build (recomendado)
+
+O agendamento do GitHub ("a cada 30 min") não é garantido: em repositórios pouco movimentados ele
+pode passar horas sem rodar. Por isso o Expo avisa o site quando um build termina, e o site
+dispara o `sync-builds` na hora:
+
+```
+build termina no Expo ──► POST /api/expo-webhook (Vercel) ──► dispara sync-builds no GitHub
+```
+
+- O próprio `sync-builds` cadastra esse aviso (webhook de BUILD) em cada projeto da conta,
+  inclusive nos projetos novos.
+- Na Vercel, a variável **`GH_DISPATCH_TOKEN`** precisa existir. É um token *fine-grained* do GitHub:
+  <https://github.com/settings/personal-access-tokens/new> → *Repository access: Only select
+  repositories* → `meus-apps` → *Permissions → Actions: Read and write*. Cole o valor em
+  **Vercel → meus-apps → Settings → Environment Variables** e faça um novo deploy.
+- Para conferir: abra `https://meus-apps-livid.vercel.app/api/expo-webhook` no navegador.
+  Deve aparecer "Pronto para receber avisos do Expo".
+- Opcional: `EXPO_WEBHOOK_SECRET` (o mesmo valor na Vercel e nos Secrets do GitHub, passado ao
+  passo "Sincronizar" do workflow) faz o site conferir a assinatura de cada aviso.
+- O token vence na data escolhida ao criar. Quando vencer, os avisos param e o site volta a
+  depender do agendamento: é só gerar outro e trocar na Vercel.
+
+## 4. Rodar os workflows
 
 **sync-builds** (automático a cada 30 min):
 **Actions** → **sync-builds** → **Run workflow** para rodar na hora.

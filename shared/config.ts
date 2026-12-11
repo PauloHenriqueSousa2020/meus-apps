@@ -7,6 +7,10 @@
 export const REPO_OWNER = 'PauloHenriqueSousa2020';
 export const REPO_NAME = 'meus-apps';
 
+/** Endereço do site (usado no aviso que o Expo manda quando um build termina). */
+export const SITE_URL = 'https://meus-apps-livid.vercel.app';
+export const EXPO_WEBHOOK_PATH = '/api/expo-webhook';
+
 /** Conta do Expo de onde vêm os builds. */
 export const EXPO_ACCOUNT = 'paulohenriquesousa';
 

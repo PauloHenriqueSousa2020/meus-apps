@@ -8,12 +8,13 @@
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { EXPO_ACCOUNT } from '../shared/config.js';
+import { createHash } from 'node:crypto';
+import { EXPO_ACCOUNT, EXPO_WEBHOOK_PATH, SITE_URL } from '../shared/config.js';
 import { cleanChangelog, displayName } from '../shared/model.js';
-import { expoBuildPageUrl, isApkUrl, listAccountApps, listFinishedAndroidBuilds } from './lib/expo.js';
+import { ensureBuildWebhook, expoBuildPageUrl, isApkUrl, listAccountApps, listFinishedAndroidBuilds } from './lib/expo.js';
 import { listExistingReleases } from './lib/github.js';
 import { publishBuild } from './lib/release.js';
-import { fail, group, log } from './lib/util.js';
+import { fail, group, log, mask, warn } from './lib/util.js';
 
 async function main(): Promise<void> {
   const account = process.env.EXPO_ACCOUNT?.trim() || EXPO_ACCOUNT;
@@ -28,6 +29,23 @@ async function main(): Promise<void> {
 
   const existing = await listExistingReleases();
   log(`Releases já guardados: ${existing.tags.size}`);
+
+  // Aviso do Expo ao terminar cada build (dispara este sync na hora). WEBHOOKS=off desliga.
+  const webhookUrl = `${SITE_URL}${EXPO_WEBHOOK_PATH}`;
+  const webhookSecret =
+    process.env.EXPO_WEBHOOK_SECRET?.trim() ||
+    createHash('sha256').update(`meus-apps-webhook:${account}`).digest('hex').slice(0, 32);
+  mask(process.env.EXPO_WEBHOOK_SECRET);
+  if (process.env.WEBHOOKS !== 'off') {
+    for (const app of apps) {
+      try {
+        const r = await ensureBuildWebhook(app.id, webhookUrl, webhookSecret);
+        if (r === 'created') log(`${app.slug}: aviso de build concluído configurado no Expo`);
+      } catch (err) {
+        warn(`${app.slug}: não consegui configurar o aviso do Expo (${err instanceof Error ? err.message : err})`);
+      }
+    }
+  }
 
   const workBase = await mkdtemp(join(tmpdir(), 'meus-apps-'));
   let created = 0;

@@ -165,3 +165,29 @@ export function isApkUrl(url: string | null | undefined): url is string {
     return false;
   }
 }
+
+/**
+ * Garante que o projeto avisa o site quando um build termina (webhook de BUILD).
+ * Devolve 'created' se criou agora, 'exists' se já existia.
+ */
+export async function ensureBuildWebhook(appId: string, url: string, secret: string): Promise<'created' | 'exists'> {
+  type ListData = { app: { byId: { webhooks: { id: string; url: string; event: string }[] } } };
+  const list = await gql<ListData>(
+    /* GraphQL */ `
+      query MeusAppsWebhooks($appId: String!) {
+        app { byId(appId: $appId) { webhooks(filter: { event: BUILD }) { id url event } } }
+      }
+    `,
+    { appId },
+  );
+  if (list.app.byId.webhooks.some((w) => w.url === url)) return 'exists';
+  await gql(
+    /* GraphQL */ `
+      mutation MeusAppsCreateWebhook($appId: String!, $webhookInput: WebhookInput!) {
+        webhook { createWebhook(appId: $appId, webhookInput: $webhookInput) { id } }
+      }
+    `,
+    { appId, webhookInput: { event: 'BUILD', url, secret } },
+  );
+  return 'created';
+}

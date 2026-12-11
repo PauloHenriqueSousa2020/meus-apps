@@ -26,7 +26,7 @@ function headers(etag?: string | null): Record<string, string> {
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'meus-apps-site',
   };
-  const token = process.env.GITHUB_TOKEN;
+  const token = process.env.GITHUB_TOKEN || process.env.GH_DISPATCH_TOKEN;
   if (token) h.Authorization = `Bearer ${token}`;
   if (etag) h['If-None-Match'] = etag;
   return h;
