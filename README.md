@@ -70,9 +70,31 @@ builds já expirados não podem mais ser copiados e aparecem como aviso no log).
 > - O GitHub pausa agendamentos em repositórios sem nenhum commit há 60 dias. Se isso acontecer,
 >   aparece um aviso em **Actions**: é só clicar em **Enable workflow**.
 
+## Notas de cada versão ("O que mudou")
+
+O site mostra as novidades na página inicial, na página de cada app e em `/novidades`.
+O texto vem, nesta ordem:
+
+1. Da mensagem do build: `eas build -p android --profile preview --message "Corrige o cronômetro"`.
+2. Da mensagem do último commit do projeto, se o build não tiver mensagem.
+
+Dica: escreva a primeira linha como título e as mudanças em lista, que o site formata:
+
+```
+Treinos favoritos e correções
+- Marcar treino como favorito
+- Cronômetro não zera ao trocar de app
+```
+
+Para **corrigir uma nota depois**, abra o release em **Releases → (versão) → Edit** e altere o texto
+abaixo de `### O que mudou`. Não apague o comentário `<!-- meus-apps:... -->` no fim.
+O site atualiza em até 5 minutos. Notas que só repetem o número da versão ("Versão 1.3.0")
+aparecem como "Sem descrição das mudanças".
+
 ## Site
 
 - Página inicial: um cartão por app, com ícone, última versão, data e botão **Baixar APK**.
+- `/novidades`: tudo o que mudou em cada versão, de todos os apps, agrupado por dia.
 - `/app/<projeto>`: versão atual, QR code, copiar link, histórico com changelog e tamanho de cada APK.
 - `/baixar/<projeto>`: link curto que sempre baixa a versão mais recente (é o que o QR code usa).
 - No iPhone mostra um aviso (APK não funciona no iOS) e o link da versão web, se houver.
