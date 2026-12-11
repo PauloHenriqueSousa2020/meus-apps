@@ -20,21 +20,28 @@ interface CacheState {
 
 const cache: CacheState = { etag: null, releases: null, payload: null, fetchedAt: 0 };
 
+let tokenRejected = false;
+
 function headers(etag?: string | null): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'meus-apps-site',
   };
-  const token = process.env.GITHUB_TOKEN || process.env.GH_DISPATCH_TOKEN;
-  if (token) h.Authorization = `Bearer ${token}`;
+  const token = (process.env.GITHUB_TOKEN || process.env.GH_DISPATCH_TOKEN)?.trim();
+  if (token && !tokenRejected) h.Authorization = `Bearer ${token}`;
   if (etag) h['If-None-Match'] = etag;
   return h;
 }
 
 async function fetchAllReleases(): Promise<GitHubRelease[] | 'not-modified'> {
   const base = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases?per_page=100`;
-  const first = await fetch(`${base}&page=1`, { headers: headers(cache.etag) });
+  let first = await fetch(`${base}&page=1`, { headers: headers(cache.etag) });
+  if (first.status === 401 && !tokenRejected) {
+    // Token inválido ou vencido: segue sem ele (o repositório é público).
+    tokenRejected = true;
+    first = await fetch(`${base}&page=1`, { headers: headers(cache.etag) });
+  }
   if (first.status === 304) return 'not-modified';
   if (!first.ok) {
     throw new Error(`GitHub respondeu ${first.status}`);

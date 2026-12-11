@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
     return reply(200, 'Ignorado (não é um build Android concluído).');
   }
 
-  const token = process.env.GH_DISPATCH_TOKEN;
+  const token = process.env.GH_DISPATCH_TOKEN?.trim();
   if (!token) {
     console.error('GH_DISPATCH_TOKEN não configurado na Vercel.');
     return reply(500, 'Servidor sem GH_DISPATCH_TOKEN.');
@@ -75,7 +75,7 @@ export async function POST(request: Request): Promise<Response> {
     },
   );
   if (!res.ok) {
-    console.error('GitHub recusou o disparo:', res.status);
+    console.error('GitHub recusou o disparo:', res.status, (await res.text()).slice(0, 200));
     return reply(502, `GitHub respondeu ${res.status}.`);
   }
   console.log(`sync-builds disparado pelo build ${event.id ?? '?'} (${event.projectName ?? '?'})`);
