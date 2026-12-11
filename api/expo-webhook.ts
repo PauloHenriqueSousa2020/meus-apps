@@ -82,7 +82,16 @@ export async function POST(request: Request): Promise<Response> {
   return reply(202, 'sync-builds disparado.');
 }
 
-/** GET só para conferir se o endereço está no ar. */
+/** GET só para conferir se o endereço está no ar (mostra só o formato do token, nunca o valor). */
 export function GET(): Response {
-  return reply(200, process.env.GH_DISPATCH_TOKEN ? 'Pronto para receber avisos do Expo.' : 'Falta GH_DISPATCH_TOKEN na Vercel.');
+  const raw = process.env.GH_DISPATCH_TOKEN ?? '';
+  const token = raw.trim();
+  if (!token) return reply(200, 'Falta GH_DISPATCH_TOKEN na Vercel.');
+  const format = token.startsWith('github_pat_')
+    ? 'token fine-grained'
+    : token.startsWith('ghp_')
+      ? 'token classic'
+      : 'formato desconhecido (não começa com github_pat_)';
+  const extra = raw !== token ? ', com espaços ou quebras de linha nas pontas' : '';
+  return reply(200, `Pronto para receber avisos do Expo. Token: ${format}, ${token.length} caracteres${extra}.`);
 }
